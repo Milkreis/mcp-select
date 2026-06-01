@@ -1,0 +1,36 @@
+---
+# Beispiel-Registry für mcp-select.
+#
+# Hinterleg sie an einem der Standard-Pfade (siehe `mcp-select --info`) oder
+# pass den Pfad explizit via --registry oder $MCP_SELECT_REGISTRY.
+#
+# Pflichtfelder pro Eintrag: name, json
+# Optional: description, requires, tags
+#
+# Der Inhalt von `json` wird 1:1 an `claude mcp add-json <name> '<json>'` weitergegeben.
+
+mcp_servers:
+  - name: filesystem
+    description: "Datei-Zugriff auf /home/me/workspace"
+    json: |
+      {"type":"stdio","command":"npx",
+       "args":["-y","@modelcontextprotocol/server-filesystem","/home/me/workspace"]}
+    tags: [core]
+
+  - name: fetch
+    description: "HTTP-Fetch via mcp-server-fetch (uvx)"
+    json: '{"type":"stdio","command":"uvx","args":["mcp-server-fetch"]}'
+    tags: [core]
+
+  - name: github
+    description: "GitHub MCP (offizieller Remote-Server)"
+    requires: "GitHub PAT in env GITHUB_TOKEN"
+    json: |
+      {"type":"http","url":"https://api.githubcopilot.com/mcp/",
+       "headers":{"Authorization":"Bearer REPLACE_ME"}}
+    tags: [code, remote]
+
+  - name: context7
+    description: "Upstash Context7 — Library-Docs live"
+    json: '{"type":"stdio","command":"npx","args":["-y","@upstash/context7-mcp"]}'
+    tags: [research]

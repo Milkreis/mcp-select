@@ -21,7 +21,7 @@ class MCPSelectApp(App):
     BINDINGS = [
         Binding("space", "toggle", "Toggle"),
         Binding("a", "enable_all", "Enable all"),
-        Binding("n", "disable_all", "Disable none"),
+        Binding("n", "disable_all", "Disable all"),
         Binding("r", "refresh", "Reload"),
         Binding("q", "quit", "Quit"),
     ]
@@ -108,7 +108,9 @@ class MCPSelectApp(App):
     def action_disable_all(self):
         if not self.adapter or not self.adapter.info().supported:
             return
-        for name in list(self.active):
+        # Nur Server aus der Registry: alles andere liesse sich nicht wiederherstellen.
+        managed = set(registry_by_name(self.registry))
+        for name in sorted(self.active & managed):
             self.adapter.remove(name)
         self._reload()
 

@@ -4,6 +4,14 @@ CLI- und TUI-Tool zum Listen, Togglen und Verwalten von MCP-Servern für agent-C
 
 Warum: Bei jedem Prompt landen die Tool-Schemas **aller aktiven** MCP-Server im System-Prompt. Viele aktive MCPs = viel verbrannter Context, ohne dass das Modell sie überhaupt nutzt. `mcp-select` macht das An-/Ausschalten so leicht wie das Toggling von VS-Code-Extensions.
 
+## Stand und Grenzen (v0.1.0)
+
+- **Schalten funktioniert nur für Claude Code.** Codex, Goose und Gemini werden erkannt, aber nicht verändert.
+- **Nur die Benutzerebene.** Verwaltet werden die MCP-Server aus `~/.claude.json` (`--scope user`). Projektbezogene Server (`.mcp.json`) bleiben unberührt.
+- **„Deaktivieren" heißt entfernen.** `mcp-select` ruft `claude mcp remove` auf und trägt den Server beim Aktivieren aus der Registry wieder ein. Die Registry ist damit die Quelle der Wahrheit.
+- **Server außerhalb der Registry bleiben unangetastet.** `--toggle`, `--preset-load` und die TUI entfernen sie nie. `--disable NAME` lehnt sie ab, solange nicht `--force` angegeben ist, weil sie sich danach nicht wiederherstellen ließen.
+- **Änderungen wirken in der Regel erst nach einem Neustart.** Eine laufende Claude-Code-Session liest die Serverliste beim Start.
+
 ## Features
 
 - **Agent-Erkennung** — findet Claude Code, Codex, Goose, Gemini (Detect-only für die letzteren in v0.1.0)
@@ -17,15 +25,16 @@ Warum: Bei jedem Prompt landen die Tool-Schemas **aller aktiven** MCP-Server im 
 ## Installation
 
 ```bash
-# pipx (empfohlen — isolierte venv, globaler Befehl)
-pipx install ./tooling/mcp-server-selector
+# pipx (empfohlen: isolierte venv, globaler Befehl)
+pipx install git+https://github.com/Milkreis/mcp-select
 
-# oder pip in einer venv
+# oder aus einem lokalen Klon, mit Entwicklungswerkzeugen
+git clone https://github.com/Milkreis/mcp-select && cd mcp-select
 python -m venv .venv && . .venv/bin/activate
-pip install -e ./tooling/mcp-server-selector
+pip install -e ".[dev]"
 ```
 
-Danach steht `mcp-select` zur Verfügung.
+Danach steht `mcp-select` zur Verfügung. Voraussetzung ist Python 3.10 oder neuer.
 
 ## Befehle (Flag-Stil)
 
@@ -62,6 +71,7 @@ mcp-select --registry ./my-registry.yml --list
 |---|---|
 | `--agent NAME` | Override Auto-Detection (`claude` \| `codex` \| `goose` \| `gemini`) |
 | `--registry PATH` | Override XDG-Suchpfad für die Registry |
+| `--force` | Mit `--disable`: auch einen Server entfernen, der nicht in der Registry steht |
 | `--help`, `-h` | Hilfe |
 | `--version` | Version |
 
@@ -97,6 +107,10 @@ mcp_servers:
         Authorization: "Bearer ..."
 ```
 
+### Zugangsdaten
+
+Die JSON-Konfiguration eines Servers kann Tokens oder API-Schlüssel enthalten (`env`, `headers`). Eine Registry mit echten Zugangsdaten gehört nicht in ein öffentliches Repository. Dateirechte auf `600` setzen oder die Werte über Umgebungsvariablen einbinden.
+
 ## Agents
 
 | Agent | Binary | Config | Status v0.1.0 |
@@ -115,7 +129,7 @@ Wenn mehrere installiert sind, wird Claude bevorzugt. Override per `--agent code
 - **↑/↓** — Cursor bewegen
 - **Space** — markierten MCP togglen
 - **A** — alle aus Registry aktivieren
-- **N** — alle deaktivieren
+- **N** — alle Server aus der Registry deaktivieren
 - **R** — Daten neu laden
 - **Q** — beenden
 
@@ -139,6 +153,14 @@ src/mcp_server_selector/
 
 Neuer Agent? `AgentAdapter`-Subklasse implementieren (`info`, `enabled_names`, optional `add`/`remove`) und in `agents/detect.py` registrieren.
 
+## Entwicklung
+
+```bash
+pip install -e ".[dev]"
+pytest
+ruff check .
+```
+
 ## Lizenz
 
-MIT.
+MIT, siehe [LICENSE](LICENSE).

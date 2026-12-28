@@ -14,7 +14,6 @@ from .agents import detect_all, pick_active
 from .config import discover_registry
 from .registry import load_registry, registry_by_name
 
-
 # ─────────────────────────────────────────────────────────────────────────────
 # Helpers
 # ─────────────────────────────────────────────────────────────────────────────
@@ -170,6 +169,12 @@ def cmd_disable(args):
     _registry, _active, adapter, _path = _load_state(args)
     _require_writable_adapter(adapter)
     name = args.disable
+    if name not in registry_by_name(_registry) and not args.force:
+        sys.exit(
+            f"'{name}' steht nicht in der Registry. Ein Entfernen löscht die Konfiguration, "
+            "und mcp-select könnte den Server nicht wieder aktivieren. "
+            "Mit --force trotzdem entfernen."
+        )
     ok, msg = adapter.remove(name)
     print(f"{'−' if ok else '✗'} {name}" + (f"  ({msg})" if not ok and msg else ""))
     sys.exit(0 if ok else 1)
@@ -178,7 +183,12 @@ def cmd_disable(args):
 def _apply_selection(adapter, registry, current: set[str], desired: set[str]) -> int:
     by_name = registry_by_name(registry)
     changed = 0
-    for name in sorted(current - desired):
+    # Server ausserhalb der Registry werden nie entfernt: mcp-select kennt ihre
+    # Konfiguration nicht und könnte sie nicht wiederherstellen.
+    unmanaged = sorted((current - desired) - set(by_name))
+    if unmanaged:
+        print(f"  · nicht in Registry, bleibt aktiv: {', '.join(unmanaged)}")
+    for name in sorted((current - desired) & set(by_name)):
         ok, msg = adapter.remove(name)
         print(f"  {'−' if ok else '✗'} {name}" + (f"  ({msg})" if not ok and msg else ""))
         changed += int(ok)
@@ -337,6 +347,11 @@ def build_parser() -> argparse.ArgumentParser:
              "Default: auto-detect.",
     )
 
+    p.add_argument(
+        "--force", action="store_true",
+        help="Mit --disable: auch einen MCP entfernen, der nicht in der Registry steht",
+    )
+
     # Action flags — exactly one expected
     actions = p.add_mutually_exclusive_group()
     actions.add_argument("--info", action="store_true",
@@ -371,19 +386,32 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     # Dispatch in declaration order (matches help output)
-    if args.info:               cmd_info(args)
-    elif args.list_filter:      cmd_list(args)
-    elif args.enable:           cmd_enable(args)
-    elif args.disable:          cmd_disable(args)
-    elif args.toggle:           cmd_toggle(args)
-    elif args.ui:               cmd_ui(args)
-    elif args.describe:         cmd_describe(args)
-    elif args.doctor:           cmd_doctor(args)
-    elif args.preset_save:      cmd_preset_save(args)
-    elif args.preset_load:      cmd_preset_load(args)
-    elif args.preset_list:      cmd_preset_list(args)
-    elif args.preset_delete:    cmd_preset_delete(args)
-    else:                       parser.print_help()
+    if args.info:
+        cmd_info(args)
+    elif args.list_filter:
+        cmd_list(args)
+    elif args.enable:
+        cmd_enable(args)
+    elif args.disable:
+        cmd_disable(args)
+    elif args.toggle:
+        cmd_toggle(args)
+    elif args.ui:
+        cmd_ui(args)
+    elif args.describe:
+        cmd_describe(args)
+    elif args.doctor:
+        cmd_doctor(args)
+    elif args.preset_save:
+        cmd_preset_save(args)
+    elif args.preset_load:
+        cmd_preset_load(args)
+    elif args.preset_list:
+        cmd_preset_list(args)
+    elif args.preset_delete:
+        cmd_preset_delete(args)
+    else:
+        parser.print_help()
 
 
 if __name__ == "__main__":

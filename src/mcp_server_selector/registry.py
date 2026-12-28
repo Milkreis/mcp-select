@@ -20,7 +20,7 @@ class MCPServer:
     tags: list[str] = field(default_factory=list)
 
     @classmethod
-    def from_dict(cls, d: dict) -> "MCPServer":
+    def from_dict(cls, d: dict) -> MCPServer:
         raw = d.get("json", "{}")
         if not isinstance(raw, str):
             raw = _json.dumps(raw)

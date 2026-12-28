@@ -3,7 +3,7 @@ requires = ["hatchling>=1.18"]
 build-backend = "hatchling.build"
 
 [project]
-name = "mcp-server-selector"
+name = "mcp-select"
 version = "0.1.0"
 description = "List, toggle and manage MCP servers for Claude Code, Codex, Goose and other agents — from the terminal."
 readme = "README.md"
@@ -33,6 +33,10 @@ dev = [
   "pytest>=8.0",
   "ruff>=0.5",
 ]
+
+[project.urls]
+Repository = "https://github.com/Milkreis/mcp-select"
+Issues = "https://github.com/Milkreis/mcp-select/issues"
 
 [project.scripts]
 mcp-select = "mcp_server_selector.cli:main"

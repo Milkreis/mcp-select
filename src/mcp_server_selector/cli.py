@@ -14,7 +14,6 @@ from .agents import detect_all, pick_active
 from .config import discover_registry
 from .registry import load_registry, registry_by_name
 
-
 # ─────────────────────────────────────────────────────────────────────────────
 # Helpers
 # ─────────────────────────────────────────────────────────────────────────────
@@ -387,19 +386,32 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     # Dispatch in declaration order (matches help output)
-    if args.info:               cmd_info(args)
-    elif args.list_filter:      cmd_list(args)
-    elif args.enable:           cmd_enable(args)
-    elif args.disable:          cmd_disable(args)
-    elif args.toggle:           cmd_toggle(args)
-    elif args.ui:               cmd_ui(args)
-    elif args.describe:         cmd_describe(args)
-    elif args.doctor:           cmd_doctor(args)
-    elif args.preset_save:      cmd_preset_save(args)
-    elif args.preset_load:      cmd_preset_load(args)
-    elif args.preset_list:      cmd_preset_list(args)
-    elif args.preset_delete:    cmd_preset_delete(args)
-    else:                       parser.print_help()
+    if args.info:
+        cmd_info(args)
+    elif args.list_filter:
+        cmd_list(args)
+    elif args.enable:
+        cmd_enable(args)
+    elif args.disable:
+        cmd_disable(args)
+    elif args.toggle:
+        cmd_toggle(args)
+    elif args.ui:
+        cmd_ui(args)
+    elif args.describe:
+        cmd_describe(args)
+    elif args.doctor:
+        cmd_doctor(args)
+    elif args.preset_save:
+        cmd_preset_save(args)
+    elif args.preset_load:
+        cmd_preset_load(args)
+    elif args.preset_list:
+        cmd_preset_list(args)
+    elif args.preset_delete:
+        cmd_preset_delete(args)
+    else:
+        parser.print_help()
 
 
 if __name__ == "__main__":

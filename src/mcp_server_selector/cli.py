@@ -170,6 +170,12 @@ def cmd_disable(args):
     _registry, _active, adapter, _path = _load_state(args)
     _require_writable_adapter(adapter)
     name = args.disable
+    if name not in registry_by_name(_registry) and not args.force:
+        sys.exit(
+            f"'{name}' steht nicht in der Registry. Ein Entfernen löscht die Konfiguration, "
+            "und mcp-select könnte den Server nicht wieder aktivieren. "
+            "Mit --force trotzdem entfernen."
+        )
     ok, msg = adapter.remove(name)
     print(f"{'−' if ok else '✗'} {name}" + (f"  ({msg})" if not ok and msg else ""))
     sys.exit(0 if ok else 1)
@@ -178,7 +184,12 @@ def cmd_disable(args):
 def _apply_selection(adapter, registry, current: set[str], desired: set[str]) -> int:
     by_name = registry_by_name(registry)
     changed = 0
-    for name in sorted(current - desired):
+    # Server ausserhalb der Registry werden nie entfernt: mcp-select kennt ihre
+    # Konfiguration nicht und könnte sie nicht wiederherstellen.
+    unmanaged = sorted((current - desired) - set(by_name))
+    if unmanaged:
+        print(f"  · nicht in Registry, bleibt aktiv: {', '.join(unmanaged)}")
+    for name in sorted((current - desired) & set(by_name)):
         ok, msg = adapter.remove(name)
         print(f"  {'−' if ok else '✗'} {name}" + (f"  ({msg})" if not ok and msg else ""))
         changed += int(ok)
@@ -335,6 +346,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--agent", metavar="NAME",
         help="Agent, dessen MCPs verwaltet werden (claude|codex|goose|gemini). "
              "Default: auto-detect.",
+    )
+
+    p.add_argument(
+        "--force", action="store_true",
+        help="Mit --disable: auch einen MCP entfernen, der nicht in der Registry steht",
     )
 
     # Action flags — exactly one expected
